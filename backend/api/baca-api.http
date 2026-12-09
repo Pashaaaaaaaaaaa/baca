@@ -1,0 +1,88 @@
+@baseUrl = http://localhost:8080/api
+@accessToken = eyJhbGciOiJIUzI1NiJ9.DOCUMENTATION_ONLY.signature
+@partnerApiKey = DOCUMENTATION-ONLY-NOT-A-SECRET
+@childId = child-123
+@storyId = story-1
+
+### Register (dummy documentation account; use an unused address in a local environment)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Orang Tua Contoh",
+  "email": "wali@example.invalid",
+  "password": "DocumentationOnly123!"
+}
+
+### Login; copy accessToken from response into @accessToken
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "wali@example.invalid",
+  "password": "DocumentationOnly123!"
+}
+
+### List children belonging to the authenticated account
+GET {{baseUrl}}/children
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Create a child profile (dummy PIN)
+POST {{baseUrl}}/children
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Alya",
+  "age": 6,
+  "pin": "4826"
+}
+
+### Next lesson
+GET {{baseUrl}}/path/{{childId}}/next
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Library search and pagination example
+GET {{baseUrl}}/library?level=1&tema=hewan&limit=20
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Next quiz question (response must not expose the correct answer)
+GET {{baseUrl}}/quiz/next?childId={{childId}}&difficulty=1
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Submit an answer
+POST {{baseUrl}}/quiz/answer
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "childId": "{{childId}}",
+  "questionId": "q-101",
+  "selectedOptionId": "a",
+  "letterFocus": "b"
+}
+
+### Record reading practice; spokenText is sample data only
+POST {{baseUrl}}/practice/reading
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "childId": "{{childId}}",
+  "storyId": "{{storyId}}",
+  "spokenText": "Kancil berlari cepat di tepi sungai."
+}
+
+### Child progress (must be owned by current account)
+GET {{baseUrl}}/progress/{{childId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Partner aggregate progress (dummy API key; never a real credential)
+GET {{baseUrl}}/partner/progress-summary?dateFrom=2026-12-01&dateTo=2026-12-10
+X-API-Key: {{partnerApiKey}}
+Accept: application/json

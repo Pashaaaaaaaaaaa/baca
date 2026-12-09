@@ -1,0 +1,589 @@
+openapi: 3.0.3
+info:
+  title: Baca Core API
+  version: 1.0.0
+  license:
+    name: Proprietary
+  description: >-
+    Kontrak layanan inti Baca untuk kelas K01. Path pada dokumen ini relatif
+    terhadap base URL; gateway lokal memasang prefix /api.
+servers:
+  - url: http://localhost:8080/api
+    description: Gateway pengembangan lokal
+tags:
+  - name: Auth
+    description: Registrasi dan login akun orang tua/wali.
+  - name: Children
+    description: Pengelolaan profil anak milik akun aktif.
+  - name: Learning path
+    description: Rekomendasi materi berdasarkan progres anak.
+  - name: Library
+    description: Bahan bacaan untuk latihan.
+  - name: Quiz
+    description: Soal adaptif dan pencatatan jawaban.
+  - name: Reading practice
+    description: Pencatatan sesi latihan membaca.
+  - name: Progress
+    description: Progres individual untuk wali yang berwenang.
+  - name: Partner integration
+    description: Ringkasan agregat untuk integrasi mitra.
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Daftarkan akun orang tua/wali
+      description: Endpoint publik. Setelah registrasi, klien melakukan login untuk memperoleh JWT.
+      security: []
+      x-rate-limit-policy: auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              name: Orang Tua Contoh
+              email: wali@example.invalid
+              password: DocumentationOnly123!
+      responses:
+        '201':
+          description: Akun dibuat
+          headers:
+            RateLimit-Limit: {$ref: '#/components/headers/RateLimitLimit'}
+            RateLimit-Remaining: {$ref: '#/components/headers/RateLimitRemaining'}
+            RateLimit-Reset: {$ref: '#/components/headers/RateLimitReset'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RegisterResponse'}
+              example: {id: user-123, name: Orang Tua Contoh, email: wali@example.invalid}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Login orang tua/wali
+      security: []
+      x-rate-limit-policy: auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LoginRequest'}
+            example: {email: wali@example.invalid, password: DocumentationOnly123!}
+      responses:
+        '200':
+          description: Berhasil; kirim accessToken sebagai Bearer token untuk endpoint aplikasi
+          headers:
+            RateLimit-Limit: {$ref: '#/components/headers/RateLimitLimit'}
+            RateLimit-Remaining: {$ref: '#/components/headers/RateLimitRemaining'}
+            RateLimit-Reset: {$ref: '#/components/headers/RateLimitReset'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoginResponse'}
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiJ9.DOCUMENTATION_ONLY.signature
+                tokenType: Bearer
+                expiresIn: 3600
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /children:
+    get:
+      tags: [Children]
+      operationId: listChildren
+      summary: Daftar anak milik akun aktif
+      description: Hanya mengembalikan anak yang dimiliki subjek JWT; tidak menerima parentId dari klien.
+      x-rate-limit-policy: authenticated
+      responses:
+        '200':
+          description: Daftar anak
+          headers:
+            RateLimit-Limit: {$ref: '#/components/headers/RateLimitLimit'}
+            RateLimit-Remaining: {$ref: '#/components/headers/RateLimitRemaining'}
+            RateLimit-Reset: {$ref: '#/components/headers/RateLimitReset'}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, count]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Child'}
+                  count: {type: integer, minimum: 0}
+              example:
+                count: 1
+                items: [{id: child-123, name: Alya, age: 6, level: 1, stars: 15}]
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/ServerError'}
+    post:
+      tags: [Children]
+      operationId: createChild
+      summary: Tambahkan profil anak ke akun aktif
+      description: PIN anak hanya dipakai saat pembuatan dan tidak pernah dikembalikan dalam response atau log.
+      x-rate-limit-policy: authenticated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateChildRequest'}
+            example: {name: Alya, age: 6, pin: '4826'}
+      responses:
+        '201':
+          description: Profil anak dibuat
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Child'}
+              example: {id: child-123, name: Alya, age: 6, level: 1, stars: 0}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /path/{childId}/next:
+    get:
+      tags: [Learning path]
+      operationId: getNextLesson
+      summary: Ambil rekomendasi pelajaran berikutnya untuk anak
+      x-rate-limit-policy: authenticated
+      parameters:
+        - $ref: '#/components/parameters/ChildId'
+      responses:
+        '200':
+          description: Rekomendasi pelajaran berikutnya
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NextLesson'}
+              example:
+                childId: child-123
+                level: 1
+                module: Huruf A-E
+                lesson: Mengenal bunyi huruf B dan D
+                targetWords: [bola, buku, daun, dada]
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /library:
+    get:
+      tags: [Library]
+      operationId: listLibrary
+      summary: Cari bahan bacaan
+      x-rate-limit-policy: authenticated
+      parameters:
+        - name: level
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 3}
+          example: 1
+        - name: tema
+          in: query
+          required: false
+          schema: {type: string, maxLength: 50}
+          example: hewan
+        - name: limit
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: cursor
+          in: query
+          required: false
+          schema: {type: string}
+          description: Cursor opak untuk halaman berikutnya.
+      responses:
+        '200':
+          description: Halaman bahan bacaan
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LibraryResponse'}
+              example:
+                count: 1
+                nextCursor: null
+                stories: [{id: story-1, level: 1, tema: hewan, title: Kancil dan Siput, words: 45, text: Kancil berlari cepat di tepi sungai.}]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /quiz/next:
+    get:
+      tags: [Quiz]
+      operationId: getNextQuiz
+      summary: Ambil soal kuis berikutnya
+      x-rate-limit-policy: authenticated
+      parameters:
+        - name: childId
+          in: query
+          required: true
+          schema: {type: string, minLength: 1}
+        - name: difficulty
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 5, default: 1}
+      responses:
+        '200':
+          description: Soal tanpa jawaban benar
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QuizQuestion'}
+              example:
+                questionId: q-101
+                childId: child-123
+                difficulty: 1
+                prompt: Manakah kata yang diawali huruf B?
+                options: [{id: a, text: Bola}, {id: b, text: Daun}, {id: c, text: Kucing}]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /quiz/answer:
+    post:
+      tags: [Quiz]
+      operationId: submitQuizAnswer
+      summary: Kirim jawaban kuis anak
+      x-rate-limit-policy: authenticated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/QuizAnswerRequest'}
+            example: {childId: child-123, questionId: q-101, selectedOptionId: a, letterFocus: b}
+      responses:
+        '200':
+          description: Jawaban tercatat dan rekomendasi diberikan
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QuizAnswerResponse'}
+              example: {childId: child-123, recorded: true, correct: true, nextDifficulty: 2, recommendation: Lanjut ke suku kata berikutnya!}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /practice/reading:
+    post:
+      tags: [Reading practice]
+      operationId: recordReadingPractice
+      summary: Simpan hasil latihan membaca
+      description: Teks transkripsi bersifat data anak; batasi retensi dan jangan tulis isi teks ke access log.
+      x-rate-limit-policy: authenticated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReadingPracticeRequest'}
+            example: {childId: child-123, storyId: story-1, spokenText: Kancil berlari cepat di tepi sungai.}
+      responses:
+        '201':
+          description: Latihan tersimpan
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReadingPracticeResponse'}
+              example: {childId: child-123, storyId: story-1, accuracyPercent: 100.0, recordedAt: '2026-12-10T10:30:00Z'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /progress/{childId}:
+    get:
+      tags: [Progress]
+      operationId: getChildProgress
+      summary: Ambil progres belajar seorang anak
+      x-rate-limit-policy: authenticated
+      parameters:
+        - $ref: '#/components/parameters/ChildId'
+      responses:
+        '200':
+          description: Ringkasan progres anak milik akun aktif
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ChildProgress'}
+              example: {childId: child-123, streakDays: 4, stars: 15, masteredWords: 32, weakLetters: [b, d], badges: [Pembaca Pemula]}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /partner/progress-summary:
+    get:
+      tags: [Partner integration]
+      operationId: getPartnerProgressSummary
+      summary: Ambil ringkasan progres agregat untuk mitra
+      description: Menggunakan API key mitra. Hanya data agregat; tidak mengembalikan identitas atau progres per anak.
+      security:
+        - partnerApiKey: []
+      x-rate-limit-policy: partner
+      parameters:
+        - name: dateFrom
+          in: query
+          required: false
+          schema: {type: string, format: date}
+        - name: dateTo
+          in: query
+          required: false
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Ringkasan agregat
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PartnerProgressSummary'}
+              example: {platform: Baca (K01), activeLearners: 120, recommendedTopics: [hewan, budaya, sains], availableLevels: [1, 2, 3]}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/ServerError'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "JWT access token akun orang tua/wali; kirim sebagai Authorization: Bearer <token>."
+    partnerApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Kunci mitra khusus; kelola melalui secret manager dan rotasi berkala.
+  parameters:
+    ChildId:
+      name: childId
+      in: path
+      required: true
+      schema: {type: string, minLength: 1}
+      example: child-123
+  headers:
+    RateLimitLimit:
+      description: Batas request pada jendela saat ini.
+      schema: {type: integer, minimum: 1}
+    RateLimitRemaining:
+      description: Sisa request dalam jendela saat ini.
+      schema: {type: integer, minimum: 0}
+    RateLimitReset:
+      description: Detik sampai jendela rate limit direset.
+      schema: {type: integer, minimum: 0}
+  responses:
+    ValidationError:
+      description: Payload atau parameter tidak valid
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {error: {code: VALIDATION_ERROR, message: Permintaan tidak valid, requestId: req-doc-001}}
+    Unauthorized:
+      description: JWT/API key tidak ada, tidak valid, atau kedaluwarsa
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {error: {code: UNAUTHORIZED, message: Autentikasi diperlukan, requestId: req-doc-002}}
+    Forbidden:
+      description: Identitas valid tetapi tidak berhak mengakses resource
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {error: {code: FORBIDDEN, message: Akses ke profil anak ditolak, requestId: req-doc-003}}
+    NotFound:
+      description: Anak, soal, atau cerita tidak ditemukan
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {error: {code: NOT_FOUND, message: Resource tidak ditemukan, requestId: req-doc-004}}
+    Conflict:
+      description: Email telah terdaftar
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {error: {code: EMAIL_ALREADY_REGISTERED, message: Email sudah terdaftar, requestId: req-doc-005}}
+    RateLimited:
+      description: Batas request terlampaui; tunggu sesuai Retry-After sebelum mencoba lagi
+      headers:
+        Retry-After:
+          description: Jumlah detik sebelum retry aman.
+          schema: {type: integer, minimum: 1}
+        RateLimit-Limit: {$ref: '#/components/headers/RateLimitLimit'}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimitRemaining'}
+        RateLimit-Reset: {$ref: '#/components/headers/RateLimitReset'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {error: {code: RATE_LIMITED, message: Terlalu banyak permintaan, requestId: req-doc-006}}
+    ServerError:
+      description: Kesalahan internal; response tidak menyertakan detail sensitif
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {error: {code: INTERNAL_ERROR, message: Terjadi kesalahan, requestId: req-doc-007}}
+  schemas:
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [name, email, password]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        email: {type: string, format: email, maxLength: 254}
+        password: {type: string, format: password, minLength: 8, maxLength: 128}
+    RegisterResponse:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        email: {type: string, format: email}
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, format: password, minLength: 1, maxLength: 128}
+    LoginResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn]
+      properties:
+        accessToken: {type: string, description: JWT access token; jangan simpan di log.}
+        tokenType: {type: string, enum: [Bearer]}
+        expiresIn: {type: integer, description: Masa berlaku dalam detik., minimum: 1}
+    Child:
+      type: object
+      required: [id, name, age, level, stars]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        age: {type: integer, minimum: 1, maximum: 18}
+        level: {type: integer, minimum: 1, maximum: 3}
+        stars: {type: integer, minimum: 0}
+    CreateChildRequest:
+      type: object
+      additionalProperties: false
+      required: [name, age, pin]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        age: {type: integer, minimum: 1, maximum: 18}
+        pin: {type: string, pattern: '^[0-9]{4}$', writeOnly: true, description: "PIN demo profil anak; simpan dengan hash, jangan log atau kembalikan."}
+    NextLesson:
+      type: object
+      required: [childId, level, module, lesson, targetWords]
+      properties:
+        childId: {type: string}
+        level: {type: integer, minimum: 1, maximum: 3}
+        module: {type: string}
+        lesson: {type: string}
+        targetWords: {type: array, items: {type: string}}
+    LibraryResponse:
+      type: object
+      required: [count, stories]
+      properties:
+        count: {type: integer, minimum: 0}
+        nextCursor: {type: string, nullable: true}
+        stories:
+          type: array
+          items: {$ref: '#/components/schemas/Story'}
+    Story:
+      type: object
+      required: [id, level, tema, title, words, text]
+      properties:
+        id: {type: string}
+        level: {type: integer, minimum: 1, maximum: 3}
+        tema: {type: string}
+        title: {type: string}
+        words: {type: integer, minimum: 0}
+        text: {type: string}
+    QuizQuestion:
+      type: object
+      required: [questionId, childId, difficulty, prompt, options]
+      properties:
+        questionId: {type: string}
+        childId: {type: string}
+        difficulty: {type: integer, minimum: 1, maximum: 5}
+        prompt: {type: string}
+        options:
+          type: array
+          minItems: 2
+          items:
+            type: object
+            required: [id, text]
+            properties:
+              id: {type: string}
+              text: {type: string}
+    QuizAnswerRequest:
+      type: object
+      additionalProperties: false
+      required: [childId, questionId, selectedOptionId]
+      properties:
+        childId: {type: string}
+        questionId: {type: string}
+        selectedOptionId: {type: string}
+        letterFocus: {type: string, minLength: 1, maxLength: 5}
+    QuizAnswerResponse:
+      type: object
+      required: [childId, recorded, correct, nextDifficulty, recommendation]
+      properties:
+        childId: {type: string}
+        recorded: {type: boolean}
+        correct: {type: boolean}
+        nextDifficulty: {type: integer, minimum: 1, maximum: 5}
+        recommendation: {type: string}
+    ReadingPracticeRequest:
+      type: object
+      additionalProperties: false
+      required: [childId, storyId, spokenText]
+      properties:
+        childId: {type: string}
+        storyId: {type: string}
+        spokenText: {type: string, minLength: 1, maxLength: 5000, writeOnly: true}
+    ReadingPracticeResponse:
+      type: object
+      required: [childId, storyId, accuracyPercent, recordedAt]
+      properties:
+        childId: {type: string}
+        storyId: {type: string}
+        accuracyPercent: {type: number, minimum: 0, maximum: 100}
+        recordedAt: {type: string, format: date-time}
+    ChildProgress:
+      type: object
+      required: [childId, streakDays, stars, masteredWords, weakLetters, badges]
+      properties:
+        childId: {type: string}
+        streakDays: {type: integer, minimum: 0}
+        stars: {type: integer, minimum: 0}
+        masteredWords: {type: integer, minimum: 0}
+        weakLetters: {type: array, items: {type: string}}
+        badges: {type: array, items: {type: string}}
+    PartnerProgressSummary:
+      type: object
+      required: [platform, activeLearners, recommendedTopics, availableLevels]
+      properties:
+        platform: {type: string}
+        activeLearners: {type: integer, minimum: 0}
+        recommendedTopics: {type: array, items: {type: string}}
+        availableLevels: {type: array, items: {type: integer, minimum: 1, maximum: 3}}
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: {type: string}
+            message: {type: string}
+            requestId: {type: string}
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: {type: string}
+                  issue: {type: string}
