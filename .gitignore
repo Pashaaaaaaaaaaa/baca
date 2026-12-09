@@ -152,6 +152,8 @@ activemq-data/
 # Environments
 .env
 .envrc
+# Local deployment credentials
+backend/.env
 .venv
 env/
 venv/
@@ -221,3 +223,31 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Secrets, credentials, and local tokens
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+*credentials*.json
+*service-account*.json
+*secret*
+*token*
+*.tfstate
+*.tfstate.*
+
+# Node.js / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+coverage/
+*.log
