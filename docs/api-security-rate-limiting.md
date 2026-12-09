@@ -12,14 +12,14 @@ OpenAPI paths are relative to `http://localhost:8080/api`, matching the Nginx ga
 
 - `POST /auth/register` and `POST /auth/login` are public and rate-limited. Registration creates a parent/guardian account; it does not issue a token. The client logs in to receive a short-lived JWT access token.
 - Send the token on all app routes, including children, learning path, library, quiz, reading practice, and individual progress: `Authorization: Bearer <JWT>`.
-- Validate signature, an explicit allowed algorithm, `iss`, `aud`, `sub`, and `exp`. Reject expired or malformed tokens with `401`. The starter uses an environment-injected HS256 secret and one-hour tokens. Keep the key in a secret manager or environment injection; a production key-ring/`kid` rotation workflow should be added before routine key rotation. Never use a development fallback in production. Passwords and child PINs are bcrypt-hashed; plaintext is never persisted or logged.
+- Validate signature, an explicit allowed algorithm, `iss`, `aud`, `sub`, and `exp`. Reject expired or malformed tokens with `401`. The starter reads its HS256 signing secret from `JWT_SECRET` and issues one-hour tokens. Keep the key in a secret manager or environment injection; a production key-ring/`kid` rotation workflow should be added before routine key rotation. Never use a development fallback in production. Passwords and child PINs are bcrypt-hashed; plaintext is never persisted or logged.
 - Derive the parent account ID from the verified `sub` claim. Do not accept a parent/user ID from request bodies or query parameters as authority. For every child resource, check ownership in the same database query/transaction as the read or write. Return `404` for a missing or non-owned child to reduce ID enumeration; use `403` for a separately identifiable role/permission denial.
 - A child PIN, if used by a child-facing flow, is never returned after creation, stored in plaintext, or included in logs. It is not a substitute for the parent's JWT on parent endpoints.
 
 ### Partners
 
 - `GET /partner/progress-summary` uses a partner credential only: `X-API-Key: <partner-key>`. It does not accept a user JWT as a substitute.
-- Issue a distinct, high-entropy key per partner and environment. Store only a keyed hash or managed secret reference, support rotation/revocation, and assign minimum scopes such as `progress-summary:read`.
+- The starter reads its integration key from `PARTNER_API_KEY` and internal identifier from `PARTNER_ID`. Issue a distinct, high-entropy key per partner and environment in production; store only a keyed hash or managed secret reference, support rotation/revocation, and assign minimum scopes such as `progress-summary:read`.
 - Return aggregate data only. Do not include child names, identifiers, individual progress, raw reading transcripts, or other identifying information in this integration response.
 - Never put a real API key in source control, examples, query strings, or logs. The `.http` key and token are conspicuously documentation-only dummy values.
 
