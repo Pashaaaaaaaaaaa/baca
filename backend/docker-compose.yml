@@ -1,25 +1,64 @@
 services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?set DB_NAME in backend/.env}
+      POSTGRES_USER: ${DB_USER:?set DB_USER in backend/.env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in backend/.env}
+    volumes:
+      - baca-db-data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 256m
+    cpus: "0.5"
+
   core-service:
     build: ./core-service
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      HOST: 0.0.0.0
+      PORT: 8000
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in backend/.env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in backend/.env}
+      PARTNER_API_KEY: ${PARTNER_API_KEY:?set PARTNER_API_KEY in backend/.env}
+      PARTNER_ID: ${PARTNER_ID:-partner}
+      APP_ORIGINS: ${APP_ORIGINS:-http://localhost:19006}
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - service
     mem_limit: 256m
     cpus: "0.5"
-    expose:
-      - "8000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   gateway:
     image: nginx:1.28-alpine
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     mem_limit: 64m
     cpus: "0.25"
     depends_on:
-      - core-service
+      core-service:
+        condition: service_healthy
+    networks:
+      - edge
+      - service
 
   tunnel:
     image: cloudflare/cloudflared:latest
@@ -31,3 +70,15 @@ services:
     cpus: "0.25"
     depends_on:
       - gateway
+    networks:
+      - edge
+
+volumes:
+  baca-db-data:
+
+networks:
+  edge:
+  service:
+    internal: true
+  data:
+    internal: true
