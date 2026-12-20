@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Baca K01 Project README</title>
+<style>
+@page { size: A4; margin: 17mm 16mm 18mm; }
+* { box-sizing: border-box; }
+body { font: 10.5pt/1.48 Arial, sans-serif; color: #193a42; margin: 0; }
+h1 { font-size: 27pt; color: #0e615f; margin: 0 0 4mm; }
+h2 { font-size: 15pt; color: #0e615f; border-bottom: 1px solid #cde7dc; padding-bottom: 2mm; margin: 7mm 0 3mm; }
+p { margin: 2mm 0; } ul { margin: 2mm 0; padding-left: 6mm; }
+.kicker { color: #637a7e; font-weight: bold; text-transform: uppercase; letter-spacing: 1.4px; }
+.callout { background: #e5f4ef; border-left: 4px solid #167d78; padding: 4mm; border-radius: 2mm; }
+.warning { background: #fff6dc; border-left: 4px solid #f6c65b; padding: 4mm; border-radius: 2mm; }
+table { width: 100%; border-collapse: collapse; margin: 3mm 0; font-size: 8.8pt; }
+th { background: #0e615f; color: white; text-align: left; }
+td, th { border: 1px solid #cde0d9; padding: 2mm; vertical-align: top; }
+code { font: 8.5pt Consolas, monospace; background: #f1f5f2; padding: 1px 3px; }
+pre { font: 8.2pt Consolas, monospace; background: #f1f5f2; padding: 3mm; white-space: pre-wrap; border-radius: 2mm; }
+.page { page-break-before: always; }
+.small { color: #637a7e; font-size: 8.5pt; }
+</style></head><body>
+<p class="kicker">Project guide · class K01</p><h1>Baca</h1>
+<p><strong>Reading practice for growing readers.</strong> Baca combines a guardian-led mobile app, a Fastify API, PostgreSQL, an Nginx gateway, and a composite integration service.</p>
+<p class="callout"><strong>Local architecture</strong><br>Expo mobile/PWAM → Nginx gateway → Fastify core → private PostgreSQL<br>Integration service → Baca core + Partner A mock + Partner B mock</p>
+<p class="warning"><strong>Partner disclosure:</strong> Partner A and Partner B are simulated mock groups with fictional content. They are not live external integrations and remain pending external API readiness, agreed designs/contracts, and approved credentials.</p>
+<h2>Local services and health checks</h2>
+<table><tr><th>Service</th><th>Address</th><th>Check</th></tr>
+<tr><td>Baca API via gateway</td><td><code>http://127.0.0.1:8080/api</code></td><td><code>GET /health</code> runs a PostgreSQL <code>SELECT 1</code>.</td></tr>
+<tr><td>Partner mock hub</td><td><code>http://127.0.0.1:8090</code></td><td><code>/partner-a/health</code> and <code>/partner-b/health</code>.</td></tr>
+<tr><td>Integration service</td><td><code>http://127.0.0.1:8100</code></td><td><code>GET /api/composite/child-feed?childId=&lt;id&gt;&amp;mode=ok</code>.</td></tr>
+<tr><td>Expo mobile/PWAM</td><td>Expo dev server</td><td>See <code>mobile/README.md</code>.</td></tr></table>
+<pre>cd backend
+docker compose up -d --build database core-service gateway
+curl.exe --include http://127.0.0.1:8080/api/health
+curl.exe --include http://127.0.0.1:8090/partner-a/health
+curl.exe --include http://127.0.0.1:8090/partner-b/health</pre>
+<p>Do not start the tunnel for local-only testing. PostgreSQL has no public host port.</p>
+<div class="page"></div><h2>Core API</h2>
+<p>All paths below are prefixed with <code>/api</code>. Register/login are public. Other user app routes need a JWT Bearer token; child IDs must be owned by the authenticated parent.</p>
+<table><tr><th>Method/path</th><th>Access and payload</th></tr>
+<tr><td>GET <code>/health</code></td><td>Public; checks DB connectivity.</td></tr>
+<tr><td>POST <code>/auth/register</code></td><td>Public JSON: <code>name</code>, <code>email</code>, <code>password</code>.</td></tr>
+<tr><td>POST <code>/auth/login</code></td><td>Public JSON: <code>email</code>, <code>password</code>; returns access JWT.</td></tr>
+<tr><td>GET / POST <code>/children</code></td><td>Bearer; POST JSON <code>name</code>, <code>age</code>, <code>pin</code>.</td></tr>
+<tr><td>GET <code>/path/{childId}/next</code></td><td>Bearer; owned child UUID.</td></tr>
+<tr><td>GET <code>/library</code></td><td>Bearer; optional <code>level</code>, <code>tema</code>, <code>limit</code>, <code>cursor</code>.</td></tr>
+<tr><td>GET <code>/quiz/next</code></td><td>Bearer; query <code>childId</code>, optional <code>difficulty</code>.</td></tr>
+<tr><td>POST <code>/quiz/answer</code></td><td>Bearer JSON: <code>childId</code>, <code>questionId</code>, <code>selectedOptionId</code>, optional <code>letterFocus</code>.</td></tr>
+<tr><td>POST <code>/practice/reading</code></td><td>Bearer JSON: <code>childId</code>, <code>storyId</code>, <code>spokenText</code>.</td></tr>
+<tr><td>GET <code>/progress/{childId}</code></td><td>Bearer; owned child UUID.</td></tr>
+<tr><td>GET <code>/partner/progress-summary</code></td><td><code>X-API-Key</code>; aggregate data only.</td></tr></table>
+<p>App calls use <code>Authorization: Bearer &lt;JWT&gt;</code>. Partner summary uses <code>X-API-Key: &lt;key&gt;</code>, never a mobile-bundled partner key. Register schema requires a real syntactically valid email; literal angle-bracket placeholders such as <code>smoke-&lt;uuid&gt;@example.com</code> produce HTTP 400.</p>
+<h2>Composite feed and fallback</h2>
+<p><code>GET /api/composite/child-feed?childId=&lt;id&gt;&amp;mode=ok|empty|error|slow</code> aggregates Baca learning path/library/progress and both partner mocks. Each upstream times out after 1500 ms. Partial failure returns HTTP 200 with <code>degraded: true</code>, per-source status, and available items. Mock modes return empty lists, partner A HTTP 503 and partner B HTTP 502 in error mode, or wait four seconds in slow mode.</p>
+<div class="page"></div><h2>Auth, rate limits, and sample calls</h2>
+<p>Use fictional local account data. There is no pre-seeded demo user. Create a parent, log in, and keep the returned token in memory; do not print it in a report.</p>
+<pre>$base = 'http://127.0.0.1:8080/api'
+$email = "demo-$([guid]::NewGuid().ToString('N'))@example.invalid"
+$body = @{ name='Wali Uji'; email=$email; password='LocalDemoOnly-123!' } | ConvertTo-Json -Compress
+curl.exe --include -X POST "$base/auth/register" -H 'Content-Type: application/json' --data-binary $body
+curl.exe --include "$base/health"
+curl.exe --include "http://127.0.0.1:8100/api/composite/child-feed?childId=child-test-01&amp;mode=empty"</pre>
+<p>Public auth, authenticated user, write, partner, and Nginx edge limits can return HTTP 429. Respect <code>Retry-After</code> and <code>RateLimit-*</code> response headers. Nginx edge policy is 10 requests/second with burst 20; service policies are documented in <code>docs/api-security-rate-limiting.md</code>.</p>
+<h2>HTTPS tunnel</h2>
+<p>Intended stable URL: <code>https://baca.stei.fun</code>. The named Cloudflare Tunnel <code>k01-baca</code> is unavailable. Current public exposure is a temporary Quick Tunnel at <code>trycloudflare.com</code>; the URL changes after restart. Update Expo's public API URL and rebuild when it changes. Local health checks do not prove the public URL works.</p>
+<p>Keep the Cloudflare token in the server's ignored <code>backend/.env</code> only. Dashboard route, when authorized and available: hostname <code>baca.stei.fun</code> → <code>http://gateway:80</code>. Never publish database or admin ports.</p>
+<p class="small">Project files: <code>backend/api/openapi.yaml</code>, <code>backend/api/baca-api.http</code>, <code>integration-service/README.txt</code>, and <code>mobile/README.md</code>.</p>
+</body></html>

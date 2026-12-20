@@ -73,6 +73,9 @@ function ChildLearningCard({ child }: { child: ChildProfile }) {
         <Action title="Kuis" onPress={() => router.push({ pathname: '/(app)/quiz', params: { childId: child.id } })} />
         <Action title="Membaca" onPress={() => router.push({ pathname: '/(app)/reading', params: { childId: child.id } })} />
       </View>
+      <View style={styles.actionRow}>
+        <Action title="Feed belajar gabungan" onPress={() => router.push({ pathname: '/child-feed', params: { childId: child.id } })} />
+      </View>
     </Card>
   );
 }

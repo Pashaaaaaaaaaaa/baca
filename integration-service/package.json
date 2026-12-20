@@ -1,0 +1,13 @@
+{
+  "name": "baca-integration-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local aggregator for Baca core and two simulated partner groups",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

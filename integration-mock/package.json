@@ -1,0 +1,16 @@
+{
+  "name": "baca-integration-mock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Express mock hub for two Baca external partner groups",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

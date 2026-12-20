@@ -1,0 +1,88 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 2356 >>
+stream
+0.05 0.38 0.37 rg BT /F1 18 Tf 48 790 Td (BACA K01 - FASE 3 + FASE 4) Tj ET
+0.12 0.22 0.25 rg BT /F1 10 Tf 48 756 Td (LOCAL VERIFICATION AND MOBILE TEST REPORT) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 735 Td (Recorded 20 December 2026 \(Asia/Jakarta\)) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 714 Td ( ) Tj ET
+0.05 0.38 0.37 rg BT /F1 12 Tf 48 693 Td (SCOPE) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 666 Td (Backend 127.0.0.1:8080 | mock hub :8090 | integration service :8100) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 645 Td (No named Cloudflare tunnel, production credential, or live partner API was used.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 624 Td ( ) Tj ET
+0.05 0.38 0.37 rg BT /F1 12 Tf 48 603 Td (SERVICE AND AUTHENTICATION) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 576 Td (PASS - GET /api/health returned HTTP 200; PostgreSQL SELECT 1 succeeded.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 555 Td (PASS - Partner A and B mock health endpoints returned HTTP 200.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 534 Td (PASS - Synthetic parent registration returned 201; login returned 200; child creation 201.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 513 Td (JWT was kept in process memory and not printed. No fixed demo account is seeded.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 492 Td (Register 400 diagnosis: the literal <uuid> placeholder makes the email invalid.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 471 Td (A generated example.invalid email passes validation; no server schema bug found.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 450 Td ( ) Tj ET
+0.05 0.38 0.37 rg BT /F1 12 Tf 48 429 Td (COMPOSITE FEED E2E) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 402 Td (ok: HTTP 200, degraded=false, two mock items from each partner.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 381 Td (empty: HTTP 200, both partner lists empty, degraded=false.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 360 Td (error: HTTP 200, degraded=true; Partner A 503, Partner B 502; Baca data retained.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 339 Td (slow: HTTP 200 after about 1.53 sec; 1500 ms upstream timeouts; Baca retained.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 318 Td (Mock unavailable: HTTP 200, both sources UPSTREAM_UNAVAILABLE; fallback returned.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 297 Td (The two partner groups are simulated mocks with fictional responses.) Tj ET
+
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 2270 >>
+stream
+0.05 0.38 0.37 rg BT /F1 18 Tf 48 790 Td (MOBILE VERIFICATION) Tj ET
+0.12 0.22 0.25 rg BT /F1 10 Tf 48 756 Td (Jest PASS: 9 tests across 2 suites.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 735 Td (API client: Bearer forwarding, no-token call, HTTP error and network error mapping.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 714 Td (Child feed UI: loading, empty, degraded error, slow selector, retry after failure.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 693 Td (TypeScript typecheck: PASS. Expo lint: PASS.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 672 Td (Expo web export: PASS; route child-feed included \(804 modules bundled\).) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 651 Td (CORS preflight: allowed localhost:8081 returned 204; unlisted origin returned 403.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 630 Td ( ) Tj ET
+0.05 0.38 0.37 rg BT /F1 12 Tf 48 609 Td (RELEASE AND SUBMISSION READINESS) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 582 Td (Icon, splash and EAS release-apk profile are configured.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 561 Td (No APK generated: EAS login/project linking and public production URLs are pending.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 540 Td (Integration service is loopback-only; an Android APK needs a reachable HTTPS URL.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 519 Td (The intended Baca URL is https://baca.stei.fun; Quick Tunnel host may rotate.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 498 Td (Browser/device visual pass, YouTube recording and Edunex upload remain manual.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 477 Td (Video checklist: both presenters, service/integration walkthrough, two partner) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 456 Td (design responses, and no visible tokens, credentials, or personal data.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 435 Td ( ) Tj ET
+0.05 0.38 0.37 rg BT /F1 12 Tf 48 414 Td (ARTIFACTS) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 387 Td (README.pdf - architecture, API, access, sample requests and health checks.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 366 Td (docs/mobile/laporan-testing.pdf - this report and local verification results.) Tj ET
+0.12 0.22 0.25 rg BT /F1 9 Tf 48 345 Td (See docs/edunex-submission-checklist.md for pending actions and exact EAS steps.) Tj ET
+
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f
+0000000017 00000 n
+0000000069 00000 n
+0000000135 00000 n
+0000000235 00000 n
+0000000364 00000 n
+0000002775 00000 n
+0000002904 00000 n
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+5229
+%%EOF

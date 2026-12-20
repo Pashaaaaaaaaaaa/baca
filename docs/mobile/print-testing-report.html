@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Baca Mobile Testing Report</title>
+<style>
+@page { size: A4; margin: 17mm 16mm 18mm; }
+* { box-sizing: border-box; }
+body { font: 10.5pt/1.48 Arial, sans-serif; color: #193a42; margin: 0; }
+h1 { font-size: 25pt; color: #0e615f; margin: 0 0 4mm; }
+h2 { font-size: 15pt; color: #0e615f; border-bottom: 1px solid #cde7dc; padding-bottom: 2mm; margin: 7mm 0 3mm; }
+p { margin: 2mm 0; } ul { margin: 2mm 0; padding-left: 6mm; }
+.kicker { color: #637a7e; font-weight: bold; text-transform: uppercase; letter-spacing: 1.2px; }
+.pass { color: #27613f; font-weight: bold; }
+.pending { color: #8a5b10; font-weight: bold; }
+.callout { background: #e5f4ef; border-left: 4px solid #167d78; padding: 4mm; border-radius: 2mm; }
+.warning { background: #fff6dc; border-left: 4px solid #f6c65b; padding: 4mm; border-radius: 2mm; }
+table { width: 100%; border-collapse: collapse; margin: 3mm 0; font-size: 8.5pt; }
+th { background: #0e615f; color: white; text-align: left; }
+td, th { border: 1px solid #cde0d9; padding: 2mm; vertical-align: top; }
+code { font: 8.5pt Consolas, monospace; background: #f1f5f2; padding: 1px 3px; }
+.page { page-break-before: always; }
+</style></head><body>
+<p class="kicker">Fase 3 closure · Fase 4 mobile</p><h1>Testing report</h1>
+<p><strong>Baca K01</strong> · Local verification record · 20 December 2026 (Asia/Jakarta)</p>
+<p class="callout">Scope: backend at <code>127.0.0.1:8080</code>, partner mock hub at <code>:8090</code>, integration service at <code>:8100</code>, and mobile API client. No Cloudflare named tunnel, public production environment, or partner production credential was used.</p>
+<h2>Service and authentication results</h2>
+<table><tr><th>Check</th><th>Result</th><th>Notes</th></tr>
+<tr><td>Core <code>GET /api/health</code></td><td class="pass">PASS · 200</td><td>Health handler checks PostgreSQL with <code>SELECT 1</code>.</td></tr>
+<tr><td>Partner A / B health</td><td class="pass">PASS · 200 each</td><td>Both routes belong to the simulated mock hub.</td></tr>
+<tr><td>Register synthetic parent</td><td class="pass">PASS · 201</td><td>Unique <code>@example.invalid</code> address and schema-valid JSON.</td></tr>
+<tr><td>Login / create child</td><td class="pass">PASS · 200 / 201</td><td>JWT remained in memory and was not printed.</td></tr>
+<tr><td>Previous register HTTP 400</td><td class="pass">Diagnosed</td><td>Literal <code>&lt;uuid&gt;</code> in the email is invalid. A generated UUID email succeeds; no schema bug found.</td></tr></table>
+<h2>Integration mode matrix</h2>
+<table><tr><th>Scenario</th><th>Observed result</th><th>Expected presentation</th></tr>
+<tr><td><code>ok</code></td><td class="pass">HTTP 200; degraded false; 2 items per partner.</td><td>Render core data and both mock lists.</td></tr>
+<tr><td><code>empty</code></td><td class="pass">HTTP 200; both partner lists empty.</td><td>Render explicit empty messages.</td></tr>
+<tr><td><code>error</code></td><td class="pass">HTTP 200; degraded true; partner A 503, partner B 502.</td><td>Show source degradation and keep core content.</td></tr>
+<tr><td><code>slow</code></td><td class="pass">HTTP 200; degraded true; completed around 1.53 seconds.</td><td>1500 ms upstream timeout; keep available core content.</td></tr>
+<tr><td>Mock unavailable</td><td class="pass">HTTP 200; both partners UPSTREAM_UNAVAILABLE.</td><td>Fallback lists empty; Baca source remains available.</td></tr></table>
+<p>Mock-down was tested with a temporary integration instance pointed at a closed local port; that temporary process was stopped after the check.</p>
+<div class="page"></div><h2>Mobile unit and functional matrix</h2>
+<table><tr><th>Area</th><th>Verification</th><th>Result</th></tr>
+<tr><td>API client forwards Bearer token</td><td>Jest unit test checks Authorization header and query URL.</td><td class="pass">PASS</td></tr>
+<tr><td>Unauthenticated call</td><td>Jest test confirms request can omit JWT.</td><td class="pass">PASS</td></tr>
+<tr><td>HTTP error mapping</td><td>Jest test maps integration HTTP 400/error to ApiError.</td><td class="pass">PASS</td></tr>
+<tr><td>Network down</td><td>Jest test maps fetch rejection to retryable network ApiError.</td><td class="pass">PASS</td></tr>
+<tr><td>Browser CORS</td><td>Temporary service instance: local Expo origin preflight 204, unlisted origin 403.</td><td class="pass">PASS</td></tr>
+<tr><td>TypeScript / lint / Jest</td><td>Latest results: typecheck PASS; lint PASS; Jest PASS, 9 tests (4 API-client and 5 child-feed screen state tests).</td><td class="pass">PASS</td></tr>
+<tr><td>Expo web export</td><td>Latest <code>npx.cmd expo export --platform web</code> bundled 804 modules and exported routes including <code>child-feed</code>.</td><td class="pass">PASS</td></tr>
+<tr><td>Browser/device visual pass</td><td>Automated Jest covers loading, empty, error/slow degraded modes, and retry UI states. Real browser/device interaction still needs reachable services.</td><td class="pending">Manual pass pending</td></tr></table>
+<h2>UI states and integration readiness</h2>
+<ul>
+<li><strong>Loading:</strong> spinner while feed calls are pending.</li>
+<li><strong>Empty:</strong> readable empty messages for Partner A and Partner B.</li>
+<li><strong>Error:</strong> network error banner with retry action.</li>
+<li><strong>Fallback:</strong> degraded notice names failed sources and retains available items.</li>
+<li><strong>Modes:</strong> UI demo selector supports <code>ok</code>, <code>empty</code>, <code>error</code>, and <code>slow</code>.</li>
+</ul>
+<p class="warning"><strong>Explicit disclosure:</strong> both external partner groups are simulated mocks with fictional responses. They are not live partner integrations.</p>
+<h2>Release blockers and manual work</h2>
+<ul>
+<li>Named tunnel unavailable; Quick Tunnel host changes after restart.</li>
+<li>Integration service binds to loopback and does not yet have a public HTTPS URL. Native APK cannot reach it.</li>
+<li>No APK generated. EAS account login, project linking, production public environment URLs, and Android signing setup remain.</li>
+<li>Expo browser and Android device visual pass remains manual.</li>
+<li>YouTube recording with both presenters, service/integration walkthrough, and responses to at least two partner designs remains pending.</li>
+<li>Edunex upload and final URL confirmation remain pending.</li>
+</ul>
+</body></html>

@@ -65,6 +65,44 @@ export type ChildProgress = {
   badges: string[];
 };
 
+export type ChildFeedMode = 'ok' | 'empty' | 'error' | 'slow';
+export type FeedSourceStatus = { degraded: boolean; httpStatus: number | null; errorCode?: string };
+export type BacaFeedSourceStatus = {
+  degraded: boolean;
+  endpoints: {
+    nextPath: FeedSourceStatus;
+    library: FeedSourceStatus;
+    progress: FeedSourceStatus;
+  };
+};
+export type CompositeChildFeed = {
+  childId: string;
+  mode: ChildFeedMode;
+  degraded: boolean;
+  data: {
+    nextPath: Lesson | null;
+    libraryStories: Story[];
+    progress: ChildProgress | null;
+    partnerStories: { id: string; title: string; theme?: string; level?: number; isMock?: boolean }[];
+    recommendations: { id: string; title: string; reason?: string; isMock?: boolean }[];
+  };
+  sourceStatus: {
+    baca: BacaFeedSourceStatus;
+    partnerA: FeedSourceStatus;
+    partnerB: FeedSourceStatus;
+  };
+};
+
+const configuredIntegrationBase = process.env.EXPO_PUBLIC_INTEGRATION_API_URL?.trim() || 'http://127.0.0.1:8100';
+const normalizedIntegrationBase = configuredIntegrationBase.replace(/\/+$/, '');
+const integrationUrl = new URL(normalizedIntegrationBase);
+const isLocalIntegrationHttp = integrationUrl.protocol === 'http:' &&
+  ['localhost', '127.0.0.1', '10.0.2.2'].includes(integrationUrl.hostname);
+if (integrationUrl.protocol !== 'https:' && !isLocalIntegrationHttp) {
+  throw new Error('EXPO_PUBLIC_INTEGRATION_API_URL harus memakai HTTPS atau host lokal yang diizinkan.');
+}
+export const INTEGRATION_API_BASE_URL = normalizedIntegrationBase;
+
 async function request<T>(path: string, options: RequestInit = {}, authenticated = true): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
@@ -135,4 +173,29 @@ export const api = {
 
   getProgress: (childId: string) =>
     request<ChildProgress>(`/progress/${encodeURIComponent(childId)}`),
+
+  getCompositeChildFeed: async (childId: string, mode: ChildFeedMode, token?: string | null) => {
+    const query = new URLSearchParams({ childId, mode });
+    const headers = new Headers({ Accept: 'application/json' });
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+
+    let response: Response;
+    try {
+      response = await fetch(`${INTEGRATION_API_BASE_URL}/api/composite/child-feed?${query.toString()}`, { headers });
+    } catch {
+      throw new ApiError('Layanan integrasi lokal tidak dapat dijangkau. Pastikan integration-service berjalan.', 0, 'NETWORK_ERROR');
+    }
+
+    const payload = await response.json().catch(() => null) as { error?: string | { code?: string; message?: string } } | null;
+    if (!response.ok) {
+      const errorCode = typeof payload?.error === 'string' ? payload.error : payload?.error?.code;
+      const message = typeof payload?.error === 'object' && payload.error?.message
+        ? payload.error.message
+        : response.status === 429
+          ? 'Layanan integrasi membatasi permintaan. Coba lagi sebentar.'
+          : 'Feed gabungan belum dapat dimuat.';
+      throw new ApiError(message, response.status, errorCode);
+    }
+    return payload as CompositeChildFeed;
+  },
 };
